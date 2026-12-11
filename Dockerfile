@@ -21,7 +21,7 @@ RUN set -e; \
  if [ -n "$p" ]; then cp "$p" "/app/frontend/CryptoMind AI.html"; else miss="$miss CryptoMind-AI.html"; fi; \
  p=$(find /src -type f -name "requirements.txt" | head -n1); \
  if [ -n "$p" ]; then cp "$p" /app/backend/requirements.txt; else miss="$miss requirements.txt"; fi; \
- touch /app/backend/app/__init__.py /app/backend/app/connectors/__init__.py; \
+ touch /app/backend/app/__init__.py; cp /src/__init__.py /app/backend/app/connectors/__init__.py; \
  if [ -n "$miss" ]; then echo "MISSING FILES:$miss"; exit 1; fi
 
 WORKDIR /app/backend
