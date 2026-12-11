@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CryptoMind AI</title>
+<meta name="claude:search" content="CryptoMind AI is a crypto analysis terminal with a market scanner, indicator and Smart Money Concepts engine (FVG, BOS, liquidity), LONG/SHORT/WAIT signal generator, risk calculator and backtester. It runs on live Binance, Bybit and OKX market data served by its FastAPI backend. Looks like a dark TradingView-style trading dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1520;--panel:#142030;--line:#223349;--tx:#d6e0ec;--mut:#8196ad;--up:#26b992;--dn:#ee5d6c;--wait:#e9b44c;--acc:#5aa9e6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.m{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+header{padding:14px 16px 0}h1{margin:0;font-size:20px;font-weight:600}
+.banner{margin:10px 16px;padding:8px 12px;border:1px solid var(--wait);border-radius:6px;color:var(--wait);font-size:12.5px}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;color:var(--mut);padding:10px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.on{color:var(--tx);border-color:var(--acc)}
+main{padding:16px;max-width:1100px;margin:auto}section{display:none}section.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit;width:120px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}
+tbody tr{cursor:pointer}tbody tr:hover{background:#1a2b40}.wrap{overflow-x:auto}
+.up{color:var(--up)}.dn{color:var(--dn)}.wt{color:var(--wait)}
+.tag{display:inline-block;padding:1px 8px;border-radius:3px;font-weight:600;font-size:12px}
+.tag.LONG{background:#26b99222;color:var(--up)}.tag.SHORT{background:#ee5d6c22;color:var(--dn)}.tag.WAIT{background:#e9b44c22;color:var(--wait)}
+canvas{width:100%;display:block;border-radius:4px;background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kv{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px}
+.kv b{display:block;font-size:11px;color:var(--mut);font-weight:400}ul{margin:6px 0;padding-left:18px}li{margin:2px 0}
+button.go{background:var(--acc);color:#06121f;border:0;border-radius:4px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.note{color:var(--mut);font-size:12px}
+</style></head><body>
+<header><h1>CryptoMind AI</h1><div class="note">Scanner, technical + SMC analysis, signals, risk, backtesting</div></header>
+<div class="banner" id="banner">Live market data from Binance, Bybit and OKX public APIs via the CryptoMind backend. Signals are rule-based scores on closed candles, not financial advice; paper trading only, no real orders. News, fundamentals, on-chain data and chart vision are not built yet. <span id="bstat" class="m">Connecting to backend…</span></div>
+<nav id="nav"></nav>
+<main>
+<section id="s-scan"><div class="panel row"><label>Exchange<select id="lEx"><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option></select></label><label>Market<select id="lMt"><option value="spot">Spot</option><option value="linear_perp">Linear perp (USDT/USDC-M)</option><option value="inverse_perp">Inverse perp (COIN-M)</option><option value="linear_delivery">Linear delivery</option><option value="inverse_delivery">Inverse delivery</option></select></label><label>Quote (blank = all)<input id="lQ" value="USDT"></label><label>Top N by quote volume<input id="lN" type="number" min="1" max="60" value="20"></label><label>Timeframe<select id="lTf"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option selected>1h</option><option>2h</option><option>4h</option><option>1d</option><option>1w</option><option>1M</option></select></label><button class="go" id="lGo">Load live pairs</button></div><div class="panel row">
+<label>Signal<select id="fSig"><option value="">All</option><option>LONG</option><option>SHORT</option><option>WAIT</option></select></label>
+<label>Min volatility % (ATR)<input id="fVol" type="number" step="0.1" value="0"></label>
+<label>Sort<select id="fSort"><option value="s">Signal strength</option><option value="v">Volume</option><option value="c">24h change</option><option value="a">Volatility</option></select></label></div>
+<div class="panel wrap"><table><thead><tr><th>Pair</th><th>Price</th><th>24h</th><th>24h quote vol</th><th>ATR %</th><th>Score</th><th>Signal</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+
+<section id="s-fut"><div class="panel row"><label>Filter<select id="ff"><option value="all">All contracts</option><option value="L">Strongest LONG</option><option value="S">Strongest SHORT</option><option value="vol">High volume</option><option value="vlt">High volatility</option><option value="brk">Breakout candidates</option><option value="swp">Liquidity sweep candidates</option></select></label><label>Account ($)<input id="fa" type="number" value="10000"></label><label>Risk %<input id="fr" type="number" step="0.1" value="1"></label><label>Funding % per 8h (live when available, editable)<input id="ffr" type="number" step="0.0001" placeholder="unknown"></label><label>Hold hours<input id="fh" type="number" value="24"></label><label>Taker fee %<input id="ftf" type="number" step="0.01" value="0.05"></label></div>
+<div class="panel note">Live from the backend for the loaded pairs (perpetual counterpart when the Scanner is on Spot): mark price, funding rate and open interest in the table; index price, next funding time, long/short and taker ratios in the contract detail where the exchange publishes them. Any metric an exchange does not provide shows DATA UNAVAILABLE and is never treated as zero. Still not built: liquidations, OI change history, spot-futures basis, cross-exchange comparison, and the filters that need them (squeezes, unusual OI, liquidation activity). Futures metrics are displayed but not yet part of the signal score.</div>
+<div class="panel wrap"><table><thead><tr><th>Contract</th><th>Last</th><th>Signal</th><th>Score</th><th>ATR %</th><th>Leverage range</th><th>Flag</th><th>Mark / funding / OI</th></tr></thead><tbody id="ftb"></tbody></table></div><div class="panel" id="fd">Select a contract to see its futures plan.</div>
+<div class="panel note"><b>Isolated margin</b> limits the loss to the margin put into one position, which is then liquidated if price reaches the liquidation level. <b>Cross margin</b> backs every position with the whole account balance: liquidation is further away but can cost the full balance. Leverage ranges here come from the stop distance, so the liquidation level stays at least 2.5 times further than the stop, capped at 10x. A strong signal never raises them. Paper trading only.</div></section>
+<section id="s-an"><div class="panel row"><label>Pair<select id="pair"></select></label><label>Candles shown<select id="nshow"><option>80</option><option selected>120</option><option>200</option></select></label><span id="head" class="m"></span></div>
+<div class="panel"><canvas id="ch" height="360"></canvas><div class="note">Blue/orange lines: EMA 20 / 50. Shaded boxes: unfilled fair value gaps. Dotted: equal highs/lows (liquidity). Labels: swing structure. Analysis uses closed candles only; the forming candle is excluded.</div></div>
+<div class="panel" id="sig"></div><div class="panel" id="rep"></div></section>
+
+<section id="s-risk"><div class="panel row">
+<label>Account ($)<input id="r1" type="number" value="10000"></label><label>Risk %<input id="r2" type="number" step="0.1" value="1"></label>
+<label>Side<select id="r3"><option>LONG</option><option>SHORT</option></select></label><label>Entry<input id="r4" type="number" step="any" value="100"></label>
+<label>Stop-loss<input id="r5" type="number" step="any" value="98"></label><label>Take-profit<input id="r6" type="number" step="any" value="106"></label>
+<label>Leverage x<input id="r7" type="number" value="5"></label><label>Daily loss limit %<input id="r8" type="number" step="0.5" value="3"></label></div>
+<div class="panel grid" id="rout"></div><div class="note">Liquidation is an estimate for isolated margin with 0.5% maintenance margin. Exchanges differ; check yours. Paper trading only.</div></section>
+
+<section id="s-bt"><div class="panel row"><label>Fee per side %<input id="bf" type="number" step="0.01" value="0.05"></label><label>Slippage %<input id="bs" type="number" step="0.01" value="0.03"></label>
+<label>Risk per trade %<input id="br" type="number" step="0.1" value="1"></label><label>Min |score|<input id="bm" type="number" value="5"></label><button class="go" id="bgo">Run backtest</button></div>
+<div class="panel"><canvas id="eq" height="180"></canvas></div><div class="panel wrap" id="bout"></div>
+<div class="note">Signals use only data available at each bar, entries fill at the next open, a bar touching both stop and target counts as a stop. Runs on the loaded historical candles (up to 400 closed bars per pair, exchange and timeframe from the Scanner). Past results do not predict live performance.</div></section>
+
+<section id="s-pt"><div class="panel row"><button class="go" id="pstep">Refresh live candles</button><span class="note">Paper account $10,000 with $100 (1%) risk per trade. No real orders are ever sent. Refreshing downloads the latest candles for every loaded pair and checks open paper trades against every bar since entry, including the forming bar.</span></div><div class="panel wrap" id="pout"></div></section>
+<section id="s-con"><div class="panel"><b>Connect real data</b><ul>
+<li>Connected: this page is served by the CryptoMind FastAPI backend and loads candles from <span class="m">/api/klines</span>, pair lists from <span class="m">/api/tickers</span> and futures metrics from <span class="m">/api/futures</span>. To use another backend, open the page with <span class="m">?api=https://your-backend</span>.</li>
+<li>Exchanges: Binance (spot, USDⓈ-M, COIN-M), Bybit (spot, linear, inverse) and OKX (spot, swap, futures); all instruments are discovered from the exchanges, nothing is hardcoded. Market cap, BTC dominance: CoinGecko. Fear &amp; Greed: alternative.me.</li>
+<li>Every response carries its source, fetch time and a freshness tag (real-time, delayed, historical, unavailable). Missing metrics are returned as unavailable, never as zero.</li>
+<li>Not built yet: news and sentiment, fundamentals and on-chain data, liquidations, chart screenshot vision, AI chat, alerts, WebSocket streaming, PostgreSQL storage. Real-money order execution stays disabled.</li></ul><p class="note" id="conStat"></p></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=[["scan","Scanner"],["fut","Futures"],["an","Analysis"],["risk","Risk"],["bt","Backtest"],["pt","Paper"],["con","Connect"]];
+TABS.forEach(([k,n],i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>show(k);b.id="t-"+k;$("nav").appendChild(b)});
+function show(k){TABS.forEach(([x])=>{$("s-"+x).classList.toggle("on",x==k);$("t-"+x).classList.toggle("on",x==k)});if(k=="an")draw();if(k=="risk")risk();if(k=="pt")paper();if(k=="fut")fut()}
+/* ---- live data from the CryptoMind backend (replaces the old simulated candle generator) ---- */
+const API=new URLSearchParams(location.search).get("api")||"";
+let SYMS=[],TICK={},LIVE={},FUTD={},META={ex:"binance",mt:"spot",tf:"1h"},LOADING=false;
+const MIN_BARS=100,NBARS=400;
+async function api(p){let r;try{r=await fetch(API+p)}catch(e){throw new Error("backend unreachable")}const j=await r.json().catch(()=>({reason:"HTTP "+r.status}));if(!r.ok)throw new Error(j.reason||("HTTP "+r.status));return j}
+async function pool(items,k,fn){const out=new Array(items.length);let n=0;await Promise.all(Array.from({length:Math.min(k,items.length)},async()=>{while(n<items.length){const j=n++;try{out[j]={ok:1,v:await fn(items[j])}}catch(e){out[j]={ok:0,e:String(e.message||e)}}}}));return out}
+function klines(s){return api(`/api/klines?exchange=${META.ex}&market_type=${META.mt}&symbol=${encodeURIComponent(s)}&interval=${META.tf}&limit=${NBARS}`)}
+function bstat(t,bad){$("bstat").textContent=t;$("bstat").className="m"+(bad?" dn":"");if($("conStat"))$("conStat").textContent=t}
+function tickQ(){const q=$("lQ").value.trim().toUpperCase();return `/api/tickers?exchange=${META.ex}&market_type=${META.mt}${q?"&quote="+encodeURIComponent(q):""}&status=trading&sort=quote_volume`}
+async function load(){if(LOADING)return;LOADING=true;$("lGo").disabled=true;
+META={ex:$("lEx").value,mt:$("lMt").value,tf:$("lTf").value};const n=Math.max(1,Math.min(60,+$("lN").value||20));bstat("Loading live pairs…");
+try{const t=await api(tickQ()+"&limit="+n);if(!t.data.length)throw new Error("no trading pairs match this exchange / market / quote");
+TICK={};t.data.forEach(x=>TICK[x.symbol]=x);
+const res=await pool(t.data.map(x=>x.symbol),6,async s=>{const j=await klines(s);return[s,j]});
+for(const k in DATA)delete DATA[k];SYMS=[];LIVE={};FUTD={};curF=null;const skip=[];let last=null;
+res.forEach((r,k)=>{const s=t.data[k].symbol;if(!r.ok){skip.push(s+" ("+r.e+")");return}const j=r.v[1],cl=j.data.filter(c=>c.closed);
+if(cl.length<MIN_BARS){skip.push(s+" (only "+cl.length+" closed candles)");return}DATA[s]=prep(cl);LIVE[s]=j.data.at(-1);SYMS.push([s,cl.at(-1).c]);last=j});
+$("pair").innerHTML="";SYMS.forEach(([s])=>$("pair").add(new Option(s,s)));
+bstat(`Live: ${META.ex} ${META.mt}, ${META.tf} candles, ${SYMS.length} pairs (top by 24h quote volume) · source ${t.source} · fetched ${t.fetched_at} (${t.freshness})`+(last?` · candles ${last.freshness}`:"")+(skip.length?` · skipped: ${skip.join(", ")}`:""),!SYMS.length);
+}catch(e){bstat("No live data: "+e.message+". Nothing is simulated, so the tables stay empty until the backend answers.",true)}
+finally{LOADING=false;$("lGo").disabled=false;scan();const on=TABS.find(([k])=>$("s-"+k).classList.contains("on"));if(on)show(on[0])}}
+/* ---- indicators ---- */
+function ema(a,n){const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
+function rsi(c,n=14){const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const x=c[i]-c[i-1];if(i<=n){g+=Math.max(x,0);l+=Math.max(-x,0);if(i==n){g/=n;l/=n}}else{g=(g*(n-1)+Math.max(x,0))/n;l=(l*(n-1)+Math.max(-x,0))/n}
+if(i>=n)o[i]=l==0?100:100-100/(1+g/l)}return o}
+function atr(d,n=14){const o=[d[0].h-d[0].l];for(let i=1;i<d.length;i++){const tr=Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c));o.push((o[i-1]*(n-1)+tr)/n)}return o}
+function prep(d){const c=d.map(x=>x.c),e12=ema(c,12),e26=ema(c,26),m=e12.map((x,i)=>x-e26[i]),sg=ema(m,9);
+const sw=[];for(let i=5;i<d.length-5;i++){let H=1,L=1;for(let j=1;j<=5;j++){if(d[i].h<=d[i-j].h||d[i].h<=d[i+j].h)H=0;if(d[i].l>=d[i-j].l||d[i].l>=d[i+j].l)L=0}if(H)sw.push({i,k:"H",p:d[i].h});if(L)sw.push({i,k:"L",p:d[i].l})}
+return{d,e20:ema(c,20),e50:ema(c,50),rsi:rsi(c),atr:atr(d),hist:m.map((x,i)=>x-sg[i]),sw,vavg:d.map((_,i)=>d.slice(Math.max(0,i-20),i+1).reduce((s,x)=>s+x.v,0)/Math.min(21,i+1))}}
+function fvgs(P,i){const d=P.d,o=[];for(let j=Math.max(2,i-150);j<=i;j++){const a=d[j-2],b=d[j];let z=null;if(b.l>a.h)z={t:"bull",lo:a.h,hi:b.l,j};else if(b.h<a.l)z={t:"bear",lo:b.h,hi:a.l,j};if(!z)continue;let f=false;for(let k=j+1;k<=i;k++){if(z.t=="bull"?d[k].l<=z.lo:d[k].h>=z.hi){f=true;break}}if(!f)o.push(z)}return o.slice(-3)}
+/* score uses only data up to bar i; swings need 5 bars to confirm */
+function scoreAt(P,i){const d=P.d,c=d[i].c,w=[],sw=P.sw.filter(s=>s.i<=i-5),hs=sw.filter(s=>s.k=="H").slice(-2),ls=sw.filter(s=>s.k=="L").slice(-2);let s=0;
+if(P.e20[i]>P.e50[i]&&c>P.e50[i]){s+=2;w.push(["Trend: price above EMA 50, EMA 20 above EMA 50",1])}else if(P.e20[i]<P.e50[i]&&c<P.e50[i]){s-=2;w.push(["Trend: price below EMA 50, EMA 20 below EMA 50",-1])}
+if(hs.length==2&&ls.length==2){if(hs[1].p>hs[0].p&&ls[1].p>ls[0].p){s+=2;w.push(["Structure: higher highs and higher lows",1])}else if(hs[1].p<hs[0].p&&ls[1].p<ls[0].p){s-=2;w.push(["Structure: lower highs and lower lows",-1])}}
+if(hs.length&&c>hs[hs.length-1].p){s+=1;w.push(["BOS: close above last swing high",1])}if(ls.length&&c<ls[ls.length-1].p){s-=1;w.push(["BOS: close below last swing low",-1])}
+const h=P.hist[i];if(h>0&&h>P.hist[i-1]){s+=1;w.push(["MACD histogram positive and rising",1])}else if(h<0&&h<P.hist[i-1]){s-=1;w.push(["MACD histogram negative and falling",-1])}
+const r=P.rsi[i];if(r<35){s+=1;w.push(["RSI "+r.toFixed(0)+": oversold",1])}else if(r>70){s-=1;w.push(["RSI "+r.toFixed(0)+": overbought",-1])}
+if(hs.length&&ls.length){const hi=Math.max(...hs.map(x=>x.p)),lo=Math.min(...ls.map(x=>x.p)),mid=(hi+lo)/2;if(c<mid){s+=1;w.push(["Discount zone (below 50% of range)",1])}else{s-=1;w.push(["Premium zone (above 50% of range)",-1])}}
+const dc=d[i].c-d[i].o;if(d[i].v>1.5*P.vavg[i]&&dc!=0){const q=dc>0?1:-1;s+=q;w.push(["Volume spike on "+(q>0?"bullish":"bearish")+" candle",q])}
+return{s,w}}
+function plan(P,i,s){const c=P.d[i].c,a=P.atr[i],side=s>=5?1:s<=-5?-1:0;if(!side)return null;const R=1.5*a;return{side,entry:c,sl:c-side*R,tp:[1.5,2.5,4].map(m=>c+side*R*m)}}
+/* ---- state ---- */
+const DATA={};
+const f=(x)=>x>=100?x.toFixed(2):x>=1?x.toFixed(3):x.toFixed(5);
+function row(s){const P=DATA[s],i=P.d.length-1,T=TICK[s]||{},c=T.last??P.d[i].c,ch=T.change_pct??null,vol=T.quote_volume??null,sc=scoreAt(P,i).s;return{s,c,ch,vol,a:P.atr[i]/c*100,sc,sig:sc>=5?"LONG":sc<=-5?"SHORT":"WAIT"}}
+function scan(){const fs=$("fSig").value,fv=+$("fVol").value,so=$("fSort").value;let r=SYMS.map(x=>row(x[0])).filter(x=>(!fs||x.sig==fs)&&x.a>=fv);
+const k={s:x=>-Math.abs(x.sc),v:x=>-(x.vol??-1),c:x=>-Math.abs(x.ch??0),a:x=>-x.a}[so];r.sort((a,b)=>k(a)-k(b));
+$("tb").innerHTML=r.map(x=>`<tr data-s="${x.s}"><td>${x.s}</td><td class="m">${f(x.c)}</td><td class="m ${x.ch==null?"wt":x.ch>=0?"up":"dn"}">${x.ch==null?"n/a":x.ch.toFixed(2)+"%"}</td><td class="m">${x.vol==null?"n/a":(x.vol/1e6).toFixed(1)+"M"}</td><td class="m">${x.a.toFixed(2)}</td><td class="m">${x.sc>0?"+":""}${x.sc}</td><td><span class="tag ${x.sig}">${x.sig}</span></td></tr>`).join("")||`<tr><td colspan="7">${SYMS.length?"No pairs match these filters. Loosen the signal or volatility filter.":LOADING?"Loading live pairs…":"No live pairs loaded. Check the banner, then press Load live pairs."}</td></tr>`;
+$("tb").querySelectorAll("tr[data-s]").forEach(t=>t.onclick=()=>{$("pair").value=t.dataset.s;show("an")})}
+["fSig","fVol","fSort"].forEach(i=>$(i).oninput=scan);
+$("lGo").onclick=load;$("pair").onchange=draw;$("nshow").onchange=draw;
+/* ---- chart ---- */
+function sizeCv(cv){const w=cv.clientWidth,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=cv.getAttribute("height")*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);return[x,w,+cv.getAttribute("height")]}
+function draw(){if(!SYMS.length||!DATA[$("pair").value]){$("sig").innerHTML=$("rep").innerHTML="No live pair loaded.";return}const s=$("pair").value,P=DATA[s],n=+$("nshow").value,L=P.d.length,i=L-1,a=Math.max(0,L-n),vis=P.d.slice(a),[x,W,H]=sizeCv($("ch"));
+const g=fvgs(P,i),pl=plan(P,i,scoreAt(P,i).s);let hi=Math.max(...vis.map(v=>v.h)),lo=Math.min(...vis.map(v=>v.l));if(pl){hi=Math.max(hi,pl.tp[2]);lo=Math.min(lo,pl.sl,pl.tp[2])}const pad=(hi-lo)*.04;hi+=pad;lo-=pad;
+const px=W-60,Y=p=>8+(hi-p)/(hi-lo)*(H-16),X=k=>(k-a+.5)*px/n;x.clearRect(0,0,W,H);x.font="11px IBM Plex Mono,monospace";
+x.strokeStyle="#223349";x.fillStyle="#8196ad";for(let k=0;k<=4;k++){const p=lo+(hi-lo)*k/4;x.beginPath();x.moveTo(0,Y(p));x.lineTo(px,Y(p));x.stroke();x.fillText(f(p),px+4,Y(p)+4)}
+g.forEach(z=>{x.fillStyle=z.t=="bull"?"#26b99238":"#ee5d6c38";const x0=X(Math.max(z.j-2,a));x.fillRect(x0,Y(z.hi),px-x0,Math.max(2,Y(z.lo)-Y(z.hi)));x.fillStyle=z.t=="bull"?"#26b992":"#ee5d6c";x.fillText(z.t=="bull"?"FVG+":"FVG-",px-34,Y(z.hi)+11)});
+const bw=Math.max(1,px/n*.7);vis.forEach((v,k)=>{const cx=X(a+k),up=v.c>=v.o;x.strokeStyle=x.fillStyle=up?"#26b992":"#ee5d6c";x.beginPath();x.moveTo(cx,Y(v.h));x.lineTo(cx,Y(v.l));x.stroke();x.fillRect(cx-bw/2,Y(Math.max(v.o,v.c)),bw,Math.max(1,Math.abs(Y(v.o)-Y(v.c))))});
+[[P.e20,"#5aa9e6"],[P.e50,"#f08a4b"]].forEach(([e,col])=>{x.strokeStyle=col;x.beginPath();vis.forEach((_,k)=>{k?x.lineTo(X(a+k),Y(e[a+k])):x.moveTo(X(a+k),Y(e[a+k]))});x.stroke()});
+const sw=P.sw.filter(q=>q.i>=a);sw.forEach(q=>{x.fillStyle="#8196ad";x.fillText(q.k=="H"?"H":"L",X(q.i)-3,Y(q.p)+(q.k=="H"?-4:12))});
+["H","L"].forEach(k=>{const q=sw.filter(z=>z.k==k);q.forEach((u,j)=>{q.slice(j+1).forEach(v=>{if(Math.abs(u.p-v.p)/u.p<.001){x.setLineDash([3,3]);x.strokeStyle="#e9b44c";x.beginPath();x.moveTo(X(u.i),Y(u.p));x.lineTo(X(v.i),Y(v.p));x.stroke();x.setLineDash([]);x.fillStyle="#e9b44c";x.fillText(k=="H"?"EQH":"EQL",X(v.i)+4,Y(v.p)+(k=="H"?-6:14))}})})});
+if(pl){[["Entry",pl.entry,"#d6e0ec"],["SL",pl.sl,"#ee5d6c"],["TP1",pl.tp[0],"#26b992"],["TP2",pl.tp[1],"#26b992"],["TP3",pl.tp[2],"#26b992"]].forEach(([t,p,col])=>{x.strokeStyle=x.fillStyle=col;x.setLineDash([6,4]);x.beginPath();x.moveTo(0,Y(p));x.lineTo(px,Y(p));x.stroke();x.setLineDash([]);x.fillText(t,6,Y(p)-3)})}
+signal(s,P,i,g,pl);report(s,P,i,g,pl)}
+function signal(s,P,i,g,pl){const {s:sc,w}=scoreAt(P,i),sig=sc>=5?"LONG":sc<=-5?"SHORT":"WAIT",c=P.d[i].c,conf=Math.round(Math.min(1,Math.abs(sc)/9)*100),eq=P.d.slice(-60);
+$("head").innerHTML=`${s} <b>${f(c)}</b> <span class="tag ${sig}">${sig}</span>`;
+const kv=(a,b)=>`<div class="kv"><b>${a}</b><span class="m">${b}</span></div>`;
+const fv=g.length?g.map(z=>`${z.t=="bull"?"Bullish":"Bearish"} FVG ${f(z.lo)}–${f(z.hi)}`).join("; "):"No unfilled FVG nearby";
+$("sig").innerHTML=`<div class="grid">${kv("Decision",sig)}${kv("Score / confidence",(sc>0?"+":"")+sc+" / "+conf+"%")}${pl?kv("Entry",f(pl.entry))+kv("Stop-loss",f(pl.sl))+kv("TP1 / TP2 / TP3",pl.tp.map(f).join(" / "))+kv("Risk:reward","1 : 1.5 / 2.5 / 4"):kv("Entry","None: evidence is below threshold")}${kv("RSI 14",P.rsi[i].toFixed(1))}${kv("ATR 14",f(P.atr[i]))}</div>
+<p><b>Evidence</b></p><ul>${w.map(([t,q])=>`<li class="${q>0?"up":"dn"}">${t}</li>`).join("")||"<li>No factor agrees with another</li>"}<li>${fv}</li></ul>
+<p class="note">${sig=="WAIT"?"WAIT: the net score needs to reach +5 or −5 before a LONG or SHORT is issued.":"Invalidated if price closes beyond the stop-loss level, or if the structure that gave this score reverses."} Not covered yet: a true higher-timeframe feed, news and fundamentals. Not financial advice, paper trading only.</p>`}
+/* ---- trade quality, validator, report, paper ---- */
+let PT=[];
+function qual(P,i,g,pl,sc,w){const side=sc>0?1:sc<0?-1:0,c=P.d[i].c,r=P.rsi[i],has=p=>w.some(([t,q])=>t.startsWith(p)&&q==side);
+const agg=[];for(let k=P.d.length-1;k>=3;k-=4)agg.unshift(P.d[k].c);const a20=ema(agg,20),a50=ema(agg,50),h=a20.length-1,htf=a20[h]>a50[h]?1:-1;
+const near=g.some(z=>(z.t=="bull"?1:-1)==side&&Math.abs(c-(z.lo+z.hi)/2)/c<.03);
+const cats=[["Trend (EMA 20/50)",20,side&&(P.e20[i]>P.e50[i]?1:-1)==side&&(c>P.e50[i]?1:-1)==side?20:0],["Structure and BOS",20,(has("Structure")?12:0)+(has("BOS")?8:0)],["SMC zones (FVG, premium/discount)",15,(has("Discount")||has("Premium")?5:0)+(near?10:0)],["Momentum (MACD, RSI)",10,(has("MACD")?6:0)+(side&&!(side>0?r>70:r<30)?4:0)],["Volume",10,has("Volume")?10:0],["Higher timeframe (4-bar aggregate)",15,side&&htf==side?15:0],["Risk:reward of 2 or better",10,pl?10:0]];
+const fk=[],bos=w.some(([t])=>t.startsWith("BOS"));
+if(bos&&!w.some(([t])=>t.startsWith("Volume")))fk.push("Breakout without a volume spike");
+if(side>0&&r>70||side<0&&r<30)fk.push("Momentum already stretched, possible trap");
+if(side&&htf!=side)fk.push("Signal conflicts with the higher-timeframe bias");
+return{cats,fk,htf,rng:Math.abs(P.e20[i]-P.e50[i])/c<.0015}}
+function report(s,P,i,g,pl){const{s:sc,w}=scoreAt(P,i),c=P.d[i].c,side=sc>0?1:sc<0?-1:0,{cats,fk,htf,rng}=qual(P,i,g,pl,sc,w),q=cats.reduce((a,x)=>a+x[2],0),dir=side>0?"LONG":"SHORT";
+const st=rng?"NO TRADE":Math.abs(sc)>=5&&q>=60&&!fk.length?dir:Math.abs(sc)>=5?"SETUP FORMING":Math.abs(sc)>=3?"WAITING FOR CONFIRMATION":"WAIT";
+const no=[];if(rng)no.push("The market is ranging: EMA 20 and 50 are nearly flat");if(!pl)no.push("Evidence is below the +5/−5 threshold, so no entry is calculated");if(q<60)no.push("Trade quality "+q+" is under 60");fk.forEach(x=>no.push(x));no.push("News and fundamentals are DATA UNAVAILABLE (not built yet), and futures metrics are not yet part of the score, so they cannot confirm anything");
+const bull=w.filter(x=>x[1]>0).map(x=>x[0]),bear=w.filter(x=>x[1]<0).map(x=>x[0]),L=a=>a.length?a.join("; "):"none";
+const txt=`CRYPTO MIND AI – MARKET ANALYSIS\nPair: ${s}   Exchange: ${META.ex.toUpperCase()}   Market: ${META.mt}   Timeframe: ${META.tf} (last closed candle ${new Date(P.d[i].t).toISOString()})\nPrice: ${f(c)} (last close)   Higher-timeframe bias: ${htf>0?"bullish":"bearish"} (4-bar aggregate of ${META.tf} candles)\n\nDECISION: ${st}\nEntry: ${pl?f(pl.entry):"n/a"}   Stop: ${pl?f(pl.sl):"n/a"}   TP1/2/3: ${pl?pl.tp.map(f).join(" / "):"n/a"}\nTrade quality score: ${q}/100 (setup quality, not a win probability)\n\nBULLISH EVIDENCE: ${L(bull)}\nBEARISH EVIDENCE: ${L(bear)}\nFAKEOUT RISKS: ${L(fk)}\nINVALIDATION: close beyond the stop level, or a reversal of the structure above\nWHY NOT: ${no.join("; ")}\n\nNews, fundamentals: DATA UNAVAILABLE. Futures metrics: Futures tab (not scored yet). Position size and liquidation: use the Risk tab.`;
+$("rep").innerHTML=`<div class="row"><b>Validator</b><span class="tag ${st=="LONG"||st=="SHORT"?st:"WAIT"}">${st}</span><span class="m">Quality ${q}/100</span>${pl?`<button class="go" onclick="openPT('${s}')">Open paper trade</button>`:""}</div><table><tbody>${cats.map(x=>`<tr><td>${x[0]}</td><td class="m">${x[2]} / ${x[1]}</td></tr>`).join("")}<tr><td>Futures positioning and funding (Futures tab, not scored yet), news, fundamentals</td><td class="m wt">DATA UNAVAILABLE</td></tr></tbody></table><p><b>Why not this trade?</b></p><ul>${no.map(x=>`<li>${x}</li>`).join("")}</ul><pre class="m note" style="white-space:pre-wrap;margin:0">${txt}</pre>`}
+function openPT(s){const P=DATA[s],i=P.d.length-1,pl=plan(P,i,scoreAt(P,i).s);if(!pl)return;PT.push({s,t0:P.d[i].t,side:pl.side,en:pl.entry,sl:pl.sl,tp:pl.tp,u:100/Math.abs(pl.entry-pl.sl),st:"Open",ex:null});show("pt")}
+function paper(){$("pout").innerHTML=PT.length?`<table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>Stop</th><th>TP1</th><th>TP2</th><th>Status</th><th>PnL $</th></tr></thead><tbody>${PT.map(t=>{const p=t.ex??(LIVE[t.s]?.c??DATA[t.s]?.d.at(-1).c??t.en),pnl=t.side*(p-t.en)*t.u;return`<tr><td>${t.s}</td><td>${t.side>0?"LONG":"SHORT"}</td><td class="m">${f(t.en)}</td><td class="m">${f(t.sl)}</td><td class="m">${f(t.tp[0])}</td><td class="m">${f(t.tp[1])}</td><td>${t.st}</td><td class="m ${pnl>=0?"up":"dn"}">${pnl.toFixed(2)}</td></tr>`}).join("")}</tbody></table>`:"No paper trades yet. Open one from the validator panel on the Analysis tab."}
+$("pstep").onclick=async()=>{if(!SYMS.length||LOADING)return;const b=$("pstep");b.disabled=true;b.textContent="Refreshing…";
+try{const res=await pool(SYMS.map(([s])=>s),6,klines);const err=[];
+try{const t=await api(tickQ()+"&limit=10000");t.data.forEach(x=>{if(TICK[x.symbol])TICK[x.symbol]=x})}catch(e){err.push("tickers: "+e.message)}
+res.forEach((r,k)=>{const s=SYMS[k][0];if(!r.ok){err.push(s+": "+r.e);return}const all=r.v.data,cl=all.filter(c=>c.closed);if(cl.length>=MIN_BARS)DATA[s]=prep(cl);LIVE[s]=all.at(-1);
+PT.filter(t=>t.s==s&&t.st=="Open").forEach(t=>{for(const x of all.filter(x=>x.t>t.t0)){const h=x.h,l=x.l;if(t.side>0?l<=t.sl:h>=t.sl){t.st="Stopped";t.ex=t.sl;break}else if(t.side>0?h>=t.tp[1]:l<=t.tp[1]){t.st="TP2 hit";t.ex=t.tp[1];break}}})});
+bstat(`Live: ${META.ex} ${META.mt}, ${META.tf} candles, ${SYMS.length} pairs · refreshed ${new Date().toISOString()}`+(err.length?" · errors: "+err.join("; "):""),err.length==SYMS.length)}
+finally{b.disabled=false;b.textContent="Refresh live candles";scan();paper();if($("s-an").classList.contains("on"))draw()}};
+/* ---- futures ---- */
+let curF=null,FLOAD=false;
+function fMt(){return META.mt=="spot"?"linear_perp":META.mt}
+function fSym(s){return META.mt=="spot"?(TICK[s]?.unified_symbol||s):s}
+function fv(m,k){const x=m&&m[k];return x&&x.status=="ok"?x.value:null}
+async function loadFut(){if(FLOAD)return;const need=SYMS.map(([s])=>s).filter(s=>!FUTD[s]);if(!need.length)return;FLOAD=true;
+const res=await pool(need,4,s=>api(`/api/futures/${META.ex}/${encodeURIComponent(fSym(s))}?market_type=${fMt()}&include_ratios=false`));
+res.forEach((r,k)=>FUTD[need[k]]=r.ok?r.v:{err:r.e});FLOAD=false;if($("s-fut").classList.contains("on"))fut()}
+function fcell(s){const F=FUTD[s];if(!F)return`<span class="note">loading…</span>`;if(F.err)return`<span class="wt" title="${F.err.replace(/"/g,"'")}">DATA UNAVAILABLE</span>`;
+const m=F.data,mk=fv(m,"mark_price"),fr=fv(m,"funding_rate"),oi=fv(m,"open_interest_value"),u=`<span class="wt">n/a</span>`;
+return`${mk==null?u:f(mk)} / ${fr==null?u:(fr*100).toFixed(4)+"%"} / ${oi==null?u:"$"+(oi/1e6).toFixed(1)+"M"}`}
+function levOf(sd){const m=Math.min(10,Math.max(1,Math.floor(1/(sd*2.5+.005))));return[Math.max(1,Math.floor(m/2)),m]}
+function sweepOf(P,i){for(let k=i;k>i-3;k--){const hs=P.sw.filter(x=>x.k=="H"&&x.i<=k-5).at(-1),ls=P.sw.filter(x=>x.k=="L"&&x.i<=k-5).at(-1),b=P.d[k];if(hs&&b.h>hs.p&&b.c<hs.p)return"BSL sweep";if(ls&&b.l<ls.p&&b.c>ls.p)return"SSL sweep"}return""}
+function fut(){if(SYMS.length)loadFut();const flt=$("ff").value;let r=SYMS.map(([s])=>{const P=DATA[s],i=P.d.length-1,b=row(s),{w}=scoreAt(P,i);return{...b,lv:levOf(1.5*P.atr[i]/P.d[i].c),brk:w.some(([t])=>t.startsWith("BOS")),swp:sweepOf(P,i)}});
+const F={all:()=>1,L:x=>x.sig=="LONG",S:x=>x.sig=="SHORT",vol:()=>1,vlt:()=>1,brk:x=>x.brk,swp:x=>!!x.swp},K={all:x=>-Math.abs(x.sc),L:x=>-x.sc,S:x=>x.sc,vol:x=>-x.vol,vlt:x=>-x.a,brk:x=>-Math.abs(x.sc),swp:x=>-Math.abs(x.sc)}[flt];
+r=r.filter(F[flt]).sort((a,b)=>K(a)-K(b));if(flt=="vol"||flt=="vlt")r=r.slice(0,4);
+$("ftb").innerHTML=r.map(x=>`<tr data-s="${x.s}"><td>${fSym(x.s)} ${fMt().replace("_"," ")}${FUTD[x.s]?.symbol&&FUTD[x.s].symbol!=fSym(x.s)?` <span class="note">${FUTD[x.s].symbol}</span>`:""}</td><td class="m">${f(x.c)}</td><td><span class="tag ${x.sig}">${x.sig}</span></td><td class="m">${x.sc>0?"+":""}${x.sc}</td><td class="m">${x.a.toFixed(2)}</td><td class="m">${x.lv[0]}–${x.lv[1]}x</td><td>${x.swp||(x.brk?"BOS":"")}</td><td class="m">${fcell(x.s)}</td></tr>`).join("")||`<tr><td colspan="8">${SYMS.length?"No contracts match this filter right now. Try All contracts.":"No live pairs loaded (Scanner tab)."}</td></tr>`;
+$("ftb").querySelectorAll("tr[data-s]").forEach(t=>t.onclick=()=>{curF=t.dataset.s;fdet();fdetLive(curF)});if(curF)fdet()}
+let FDL={};async function fdetLive(s){$("ffr").value="";$("ffr").dataset.live="";try{const j=await api(`/api/futures/${META.ex}/${encodeURIComponent(fSym(s))}?market_type=${fMt()}&include_ratios=true`);FDL[s]=j;
+const m=j.data,fr=fv(m,"funding_rate"),ih=fv(m,"funding_interval_hours");if(fr!=null&&ih){const v=+(fr*100*8/ih).toFixed(6);$("ffr").value=v;$("ffr").dataset.live=v}}catch(e){FDL[s]={err:e.message}}if(curF==s)fdet()}
+function flive(s){const j=FDL[s];if(!j)return`<p class="note">Loading live futures metrics…</p>`;if(j.err)return`<p class="wt">Live futures metrics: DATA UNAVAILABLE (${j.err})</p>`;
+const L={mark_price:"Mark",index_price:"Index",funding_rate:"Funding rate",next_funding_time:"Next funding",funding_interval_hours:"Funding interval h",open_interest:"Open interest",open_interest_value:"OI value",long_short_account_ratio:"Long/short accounts",top_trader_long_short_ratio:"Top traders L/S",taker_buy_sell_ratio:"Taker buy/sell"};
+const cell=(k,x)=>{if(!x||x.status!="ok")return`<div class="kv"><b>${L[k]}</b><span class="m wt" title="${(x?.reason||"").replace(/"/g,"'")}">DATA UNAVAILABLE</span></div>`;let v=x.value;
+v=k=="funding_rate"?(v*100).toFixed(4)+"%":k=="next_funding_time"?new Date(v).toISOString().slice(0,16).replace("T"," ")+" UTC":k.endsWith("price")?f(v):k=="open_interest_value"?(v/1e6).toFixed(2)+"M "+(x.unit||""):k=="open_interest"?v.toPrecision(6)+" "+(x.unit||""):(+v).toFixed(3);return`<div class="kv"><b>${L[k]}</b><span class="m">${v}</span></div>`};
+return`<p><b>Live ${j.symbol} (${j.market_type}) · ${j.source} · ${j.fetched_at} (${j.freshness})</b></p><div class="grid">${Object.keys(L).map(k=>cell(k,j.data[k])).join("")}</div>`}
+function fdet(){const s=curF,P=DATA[s],i=P.d.length-1,{s:sc}=scoreAt(P,i),pl=plan(P,i,sc),el=$("fd");
+if(!pl){el.innerHTML=`<b>${fSym(s)} ${fMt()}: WAIT</b><p>Score ${sc} is inside the −5 to +5 band, so no entry, stop or targets are produced.</p>`+flive(s);return}
+const v=k=>+$(k).value,acct=v("fa"),rp=v("fr"),tf=v("ftf")/100,hold=v("fh"),fr=$("ffr").value,[lo,hi]=levOf(Math.abs(pl.entry-pl.sl)/pl.entry),dist=Math.abs(pl.entry-pl.sl),u=acct*rp/100/dist,nt=u*pl.entry,
+liq=pl.side>0?pl.entry*(1-1/hi+.005):pl.entry*(1+1/hi-.005),kv=(a,b,c="")=>`<div class="kv"><b>${a}</b><span class="m ${c}">${b}</span></div>`;
+let fund=`<span class="wt">DATA UNAVAILABLE: enter the current funding rate above</span>`;if(fr!==""&&!isNaN(+fr)){const c=pl.side*nt*(+fr/100)*(hold/8);fund=(c>=0?"Pay ":"Receive ")+"$"+Math.abs(c).toFixed(2)+" over "+hold+"h "+(fr==$("ffr").dataset.live?"(live rate, assumed constant)":"(your rate)")}
+el.innerHTML=`<b>${fSym(s)} ${fMt()}: <span class="tag ${pl.side>0?"LONG":"SHORT"}">${pl.side>0?"LONG":"SHORT"}</span></b><div class="grid" style="margin-top:8px">${kv("Entry",f(pl.entry))}${kv("Stop-loss",f(pl.sl))}${kv("TP1 / TP2 / TP3",pl.tp.map(f).join(" / "))}${kv("Risk:reward","1 : 1.5 / 2.5 / 4")}${kv("Leverage range",lo+"–"+hi+"x")}${kv("Position size",u.toPrecision(4)+" units")}${kv("Notional","$"+nt.toFixed(2))}${kv("Margin (at "+hi+"x / "+lo+"x)","$"+(nt/hi).toFixed(2)+" / $"+(nt/lo).toFixed(2),nt/hi>acct?"dn":"")}${kv("Est. liquidation ("+hi+"x, isolated)",f(liq)+" ("+(Math.abs(liq-pl.entry)/pl.entry*100).toFixed(1)+" % away)")}${kv("Round-trip taker fees","$"+(2*tf*nt).toFixed(2))}${kv("Funding impact",fund)}${kv("Signal strength",Math.round(Math.min(1,Math.abs(sc)/9)*100)+"% (not a win probability)")}</div><p class="note">Invalidated if price closes beyond ${f(pl.sl)}. Liquidation uses a flat 0.5% maintenance margin; real tiers differ by exchange and size. ${nt/hi>acct?"Margin exceeds the account: lower risk % or use less size. ":""}Spot-futures basis is DATA UNAVAILABLE and futures metrics are not scored yet, so this plan rests on price action alone.</p>`+flive(s)}
+document.querySelectorAll("#s-fut input,#s-fut select").forEach(e=>e.oninput=fut);
+/* ---- risk ---- */
+function risk(){const v=k=>+$(k).value,bal=v("r1"),rp=v("r2"),e=v("r4"),sl=v("r5"),tp=v("r6"),lv=v("r7"),long=$("r3").value=="LONG",dl=v("r8");
+const rk=bal*rp/100,dist=Math.abs(e-sl),ok=long?sl<e:sl>e;if(!(dist>0)||!ok){$("rout").innerHTML=`<div class="kv wt">Stop-loss must be on the losing side of entry (below for LONG, above for SHORT).</div>`;return}
+const q=rk/dist,nt=q*e,mg=nt/lv,liq=long?e*(1-1/lv+.005):e*(1+1/lv-.005),rr=Math.abs(tp-e)/dist,tpOk=long?tp>e:tp<e;
+const kv=(a,b,c="")=>`<div class="kv"><b>${a}</b><span class="m ${c}">${b}</span></div>`;
+$("rout").innerHTML=kv("Risk amount","$"+rk.toFixed(2))+kv("Position size",q.toPrecision(4)+" units")+kv("Notional","$"+nt.toFixed(2))+kv("Margin needed","$"+mg.toFixed(2))+kv("Est. liquidation",f(liq),(long?liq>=sl:liq<=sl)?"dn":"")+kv("Risk:reward",tpOk?"1 : "+rr.toFixed(2):"Target on wrong side")+kv("Stops to hit daily limit",Math.floor(dl/rp))+kv("Stop distance",(dist/e*100).toFixed(2)+"%")+((long?liq>=sl:liq<=sl)?`<div class="kv dn">Liquidation comes before your stop. Lower leverage or tighten the stop.</div>`:"")}
+document.querySelectorAll("#s-risk input,#s-risk select").forEach(e=>e.oninput=risk);
+/* ---- backtest ---- */
+function bt(P,o){const d=P.d,fee=o.fee/100,sl=o.slp/100;let eq=1,pk=1,dd=0,pos=null;const tr=[],cur=[1];
+for(let i=60;i<d.length-1;i++){if(pos){const b=d[i];let ex=null,why;if(pos.side>0?b.l<=pos.sl:b.h>=pos.sl){ex=pos.sl;why="sl"}else if(pos.side>0?b.h>=pos.tp:b.l<=pos.tp){ex=pos.tp;why="tp"}
+if(ex!==null){ex*=1-pos.side*sl;const ret=pos.side*(ex/pos.en-1)-2*fee,r=ret/pos.rp*o.risk/100;eq*=1+r*1;tr.push({r:ret/pos.rp,ret:r});pos=null;pk=Math.max(pk,eq);dd=Math.max(dd,1-eq/pk)}}
+cur.push(eq);if(!pos){const {s}=scoreAt(P,i);if(Math.abs(s)>=o.min){const side=s>0?1:-1,en=d[i+1].o*(1+side*sl),R=1.5*P.atr[i];pos={side,en,sl:en-side*R,tp:en+side*R*2,rp:R/en}}}}
+const w=tr.filter(t=>t.r>0),l=tr.filter(t=>t.r<=0),gp=w.reduce((a,t)=>a+t.ret,0),gl=-l.reduce((a,t)=>a+t.ret,0),m=tr.length?tr.reduce((a,t)=>a+t.ret,0)/tr.length:0,sd=Math.sqrt(tr.reduce((a,t)=>a+(t.ret-m)**2,0)/Math.max(1,tr.length-1));
+return{n:tr.length,win:tr.length?w.length/tr.length*100:0,pf:gl?gp/gl:(gp?99:0),dd:dd*100,tot:(eq-1)*100,avgR:tr.length?tr.reduce((a,t)=>a+t.r,0)/tr.length:0,sh:sd?m/sd*Math.sqrt(tr.length):0,aw:w.length?gp/w.length*100:0,al:l.length?-gl/l.length*100:0,cur}}
+$("bgo").onclick=()=>{if(!SYMS.length){$("bout").innerHTML="No live pairs loaded.";return}const o={fee:+$("bf").value,slp:+$("bs").value,risk:+$("br").value,min:+$("bm").value},rs=SYMS.map(([s])=>[s,bt(DATA[s],o)]);
+$("bout").innerHTML=`<table><thead><tr><th>Pair</th><th>Trades</th><th>Win %</th><th>PF</th><th>Return %</th><th>Max DD %</th><th>Avg R</th><th>Avg win %</th><th>Avg loss %</th><th>Sharpe</th></tr></thead><tbody>${rs.map(([s,r])=>`<tr><td>${s}</td><td class="m">${r.n}</td><td class="m">${r.win.toFixed(0)}</td><td class="m">${r.pf.toFixed(2)}</td><td class="m ${r.tot>=0?"up":"dn"}">${r.tot.toFixed(1)}</td><td class="m">${r.dd.toFixed(1)}</td><td class="m">${r.avgR.toFixed(2)}</td><td class="m">${r.aw.toFixed(2)}</td><td class="m">${r.al.toFixed(2)}</td><td class="m">${r.sh.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
+const [x,W,H]=sizeCv($("eq"));x.clearRect(0,0,W,H);const all=rs.map(r=>r[1].cur),mx=Math.max(...all.flat()),mn=Math.min(...all.flat()),cols=["#5aa9e6","#26b992","#e9b44c","#ee5d6c","#a78bfa","#f08a4b","#7dd3fc","#94a3b8"];
+all.forEach((c,k)=>{x.strokeStyle=cols[k%cols.length];x.beginPath();c.forEach((v,i)=>{const px=i/(c.length-1)*W,py=H-6-(v-mn)/(mx-mn||1)*(H-12);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});x.font="11px IBM Plex Mono,monospace";rs.slice(0,8).forEach(([s],k)=>{x.fillStyle=cols[k];x.fillText(s.replace(/-?USDT.*$/,""),6+k*58,14)})};
+addEventListener("resize",()=>{if($("s-an").classList.contains("on"))draw()});
+scan();risk();show("scan");load();
+</script></body></html>

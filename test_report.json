@@ -1,0 +1,284 @@
+{
+ "instrument_counts": {
+  "binance": {
+   "spot": 3768,
+   "linear_perp": 961,
+   "inverse_perp": 20,
+   "linear_delivery": 4,
+   "inverse_delivery": 10
+  },
+  "bybit": {
+   "spot": 490,
+   "linear_perp": 906,
+   "inverse_perp": 18,
+   "linear_delivery": 40,
+   "inverse_delivery": 6
+  },
+  "okx": {
+   "spot": 1253,
+   "linear_perp": 549,
+   "inverse_perp": 15,
+   "linear_delivery": 287,
+   "inverse_delivery": 12
+  }
+ },
+ "instrument_total": 8339,
+ "sample_inverse_delivery": {
+  "inverse_perp": [
+   [
+    "binance",
+    "BTCUSD_PERP"
+   ],
+   [
+    "bybit",
+    "BTCUSD"
+   ],
+   [
+    "okx",
+    "BTC-USD-SWAP"
+   ]
+  ],
+  "inverse_delivery": [
+   [
+    "binance",
+    "BTCUSD_261225"
+   ],
+   [
+    "binance",
+    "BTCUSD_270326"
+   ],
+   [
+    "bybit",
+    "BTCUSDH27"
+   ],
+   [
+    "bybit",
+    "BTCUSDM27"
+   ],
+   [
+    "bybit",
+    "BTCUSDZ26"
+   ],
+   [
+    "okx",
+    "BTC-USD-261225"
+   ]
+  ],
+  "linear_delivery": [
+   [
+    "binance",
+    "BTCUSDT_261225"
+   ],
+   [
+    "binance",
+    "BTCUSDT_270326"
+   ],
+   [
+    "bybit",
+    "BTCUSDT-01JAN27"
+   ],
+   [
+    "bybit",
+    "BTCUSDT-18DEC26"
+   ],
+   [
+    "bybit",
+    "BTCUSDT-24SEP27"
+   ],
+   [
+    "bybit",
+    "BTCUSDT-25DEC26"
+   ]
+  ]
+ },
+ "new_listings_30d": 156,
+ "new_listings_30d_sample": [
+  [
+   "bybit",
+   "linear_delivery",
+   "BTCUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "DOGEUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "ETHUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "HYPEUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "MNTUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "SOLUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "XAUTUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ],
+  [
+   "bybit",
+   "linear_delivery",
+   "XRPUSDT-01JAN27",
+   "2026-12-11T08:00:00.000Z",
+   [
+    "listing_time"
+   ]
+  ]
+ ],
+ "klines_btc_last_close": {
+  "binance:spot:BTCUSDT": [
+   1797001200000,
+   46451.56
+  ],
+  "bybit:spot:BTCUSDT": [
+   1797001200000,
+   46452.3
+  ],
+  "okx:spot:BTC-USDT": [
+   1797001200000,
+   46457.8
+  ],
+  "binance:linear_perp:BTCUSDT": [
+   1797001200000,
+   46431.9
+  ],
+  "bybit:linear_perp:BTCUSDT": [
+   1797001200000,
+   46415.1
+  ],
+  "okx:linear_perp:BTC-USDT-SWAP": [
+   1797001200000,
+   46410.1
+  ],
+  "binance:inverse_perp:BTCUSD_PERP": [
+   1797001200000,
+   46391.0
+  ],
+  "bybit:inverse_perp:BTCUSD": [
+   1797001200000,
+   46392.1
+  ],
+  "okx:inverse_perp:BTC-USD-SWAP": [
+   1797001200000,
+   46391.0
+  ]
+ },
+ "futures_btcusdt": {
+  "binance": {
+   "mark_price": 46408.14100725,
+   "funding_rate": 4.8e-06,
+   "open_interest": 110432.409,
+   "open_interest_value": 5124962808.642304,
+   "long_short_account_ratio": 2.3091,
+   "taker_buy_sell_ratio": 1.0666
+  },
+  "bybit": {
+   "mark_price": 46393.9,
+   "funding_rate": -2.307e-05,
+   "open_interest": 73057.961,
+   "open_interest_value": 3389443736.84,
+   "long_short_account_ratio": 2.038590094196293,
+   "taker_buy_sell_ratio": null
+  },
+  "okx": {
+   "mark_price": 46389.1,
+   "funding_rate": 2.9414642626e-06,
+   "open_interest": 30498.646700000096,
+   "open_interest_value": 1416168061.1384645,
+   "long_short_account_ratio": 2.041450099702527,
+   "taker_buy_sell_ratio": 1.137078802812617
+  }
+ },
+ "futures_unavailable": {
+  "binance": [],
+  "bybit": [
+   "top_trader_long_short_ratio",
+   "taker_buy_volume",
+   "taker_sell_volume",
+   "taker_buy_sell_ratio"
+  ],
+  "okx": []
+ },
+ "unavailable_example": {
+  "value": null,
+  "status": "unavailable",
+  "reason": "Bybit's public v5 REST API has no aggregated taker buy/sell volume endpoint (derivable only from the public trade stream; not implemented in Phase 2)",
+  "source": "bybit:linear"
+ },
+ "top5_binance_usdt_spot": [
+  [
+   "USDCUSDT",
+   1.00052,
+   1793005869
+  ],
+  [
+   "BTCUSDT",
+   46426.43,
+   1342706619
+  ],
+  [
+   "ETHUSDT",
+   1433.41,
+   414608177
+  ],
+  [
+   "SOLUSDT",
+   56.38,
+   173315838
+  ],
+  [
+   "ZECUSDT",
+   703.45,
+   123689223
+  ]
+ ],
+ "global": {
+  "total_market_cap_usd": 1722185107832.638,
+  "btc_dominance_pct": 54.027105945836226,
+  "fear_greed": [
+   5,
+   "Extreme Fear"
+  ]
+ }
+}
